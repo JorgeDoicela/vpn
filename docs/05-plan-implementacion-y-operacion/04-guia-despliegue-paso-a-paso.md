@@ -458,6 +458,20 @@ Validación real completada desde Windows PowerShell en red con puerto `22/tcp` 
    # Conexion directa por puerto 443
    ssh -p 443 -i $k usuario@vpn.tudominio.com
    ```
+3. **Navegación web cifrada por túnel SOCKS5 en Chrome (validada sin permisos de Administrador ni clientes VPN):**
+   * **Terminal 1** (mantener abierta):
+     ```powershell
+     ssh -p 443 -D 1080 -N -i "C:\ruta\a\tu_clave_privada" usuario@vpn.tudominio.com
+     ```
+   * **Terminal 2** (abre una ventana aislada de Chrome con resolución DNS forzada por el túnel):
+     ```powershell
+     & "C:\Program Files\Google\Chrome\Application\chrome.exe" `
+       --proxy-server="socks5://127.0.0.1:1080" `
+       --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" `
+       --user-data-dir="$env:TEMP\chrome-vpn-socks" `
+       "https://ifconfig.me"
+     ```
+   * **Verificación real:** `ifconfig.me` reportó la IPv4 pública del servidor Gateway (`<IP_PUBLICA_SERVIDOR>`) sin modificar el perfil principal de Chrome ni requerir privilegios elevados. Al cerrar, pulsar `Ctrl + C` en la Terminal 1 y eliminar `$env:TEMP\chrome-vpn-socks`.
 
 #### Alternativa sin Nginx (`--ssh-443`)
 Si en otro servidor decides **no instalar Nginx** y solo quieres respaldo SSH en `443/tcp`:

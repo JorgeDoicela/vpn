@@ -193,9 +193,26 @@ stream {
 # SSH directo sobre puerto 443
 ssh -p 443 -i ~/.ssh/tu_clave usuario@vpn.tudominio.com
 
-# Opcional: túnel dinámico SOCKS5 cifrado sobre 443
+# Opcional: túnel dinámico SOCKS5 cifrado sobre 443 (sin permisos de Administrador)
 ssh -p 443 -D 1080 -N -i ~/.ssh/tu_clave usuario@vpn.tudominio.com
 ```
+
+#### Navegación web cifrada mediante el túnel SOCKS5 (sin instalar VPN ni permisos de Administrador)
+
+Con el comando `ssh -p 443 -D 1080 -N ...` activo en una terminal:
+
+* **Google Chrome / Chromium (Windows PowerShell, perfil temporal aislado que no altera tu navegador normal):**
+  ```powershell
+  & "C:\Program Files\Google\Chrome\Application\chrome.exe" `
+    --proxy-server="socks5://127.0.0.1:1080" `
+    --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" `
+    --user-data-dir="$env:TEMP\chrome-vpn-socks" `
+    "https://ifconfig.me"
+  ```
+  * `--user-data-dir` fuerza una instancia aislada (sin esta bandera, Chrome ignora `--proxy-server` si ya hay otra ventana abierta).
+  * `--host-resolver-rules` obliga a resolver DNS únicamente a través del túnel SOCKS5 (previene fugas DNS locales).
+  * Al terminar: cerrar esa ventana de Chrome, presionar `Ctrl + C` en la terminal SSH y eliminar la carpeta temporal (`Remove-Item -Recurse -Force "$env:TEMP\chrome-vpn-socks"`).
+* **Firefox:** *Ajustes -> Configuración de red -> Configuración manual de proxy* -> **Servidor SOCKS v5:** `127.0.0.1`, **Puerto:** `1080` y marcar **Proxy DNS al usar SOCKS v5**.
 
 > [!NOTE]
 > **Permisos de llave privada en Windows (`UNPROTECTED PRIVATE KEY FILE`):** Si OpenSSH en Windows rechaza la llave por herencia de permisos de la carpeta (ej. Escritorio), corrígelos sin necesidad de permisos de Administrador en PowerShell:
