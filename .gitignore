@@ -1,0 +1,18 @@
+# Secretos y configuraciones locales
+.env
+.env.*
+!.env.example
+
+# Claves y perfiles criptograficos
+*.key
+*.pub
+*.psk
+*.conf
+!templates/**/*.conf
+!templates/**/*.conf.tpl
+
+# Archivos temporales y backups
+*.bak
+*.bak.*
+*.log
+tmp/
