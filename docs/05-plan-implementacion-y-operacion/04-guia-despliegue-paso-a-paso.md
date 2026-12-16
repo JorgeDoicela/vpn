@@ -284,6 +284,7 @@ sudo ./scripts/ops/peer-add.sh laptop --full
 Cómo cargar el perfil en cada tipo de dispositivo:
 * **Móvil (Android / iOS):** en la app oficial de **WireGuard**, pulsar **`+` -> Escanear desde código QR** y apuntar al QR mostrado en terminal.
 * **Laptop / PC (Windows / macOS):** en la app oficial de **WireGuard**, pulsar **Agregar túnel -> Agregar túnel vacío**, copiar y pegar el bloque `[Interface]` + `[Peer]` impreso encima del QR, guardar y pulsar **Activar**.
+  * *Nota en Windows con cuentas sin permisos de Administrador:* la interfaz gráfica de WireGuard requiere una cuenta perteneciente al grupo *Administradores*. Si dispones de credenciales de Administrador autorizadas y prefieres activarlo por CLI sin abrir la GUI, puedes usar: `& "C:\Program Files\WireGuard\wireguard.exe" /installtunnelservice "C:\ruta\perfil.conf"` (y `/uninstalltunnelservice <nombre>` para desactivarlo).
 * **Cliente Linux:** guardar el bloque `[Interface]` + `[Peer]` en `/etc/wireguard/wg0.conf` (`chmod 600`) y activar con `sudo wg-quick up wg0` (o `sudo systemctl enable --now wg-quick@wg0` para reconexión automática).
 
 Comprobaciones verificadas desde cliente Android sobre red móvil 4G:
@@ -415,25 +416,48 @@ sudo ./scripts/modules/06-install-tcp443-fallback.sh --wstunnel
 Qué realiza automáticamente el script:
 1. Si `WSTUNNEL_PATH_PREFIX` está vacío en `.env`, genera un token criptográfico aleatorio de 32 caracteres hexadecimales (`openssl rand -hex 16`). **Guárdalo en tu gestor de contraseñas; nunca lo subas a Git.**
 2. Descarga la última versión oficial de `wstunnel` (binario Rust) en `/usr/local/bin/wstunnel`.
-3. Crea el usuario sin privilegios `wstunnel` y activa `wstunnel-server.service` en loopback (`127.0.0.1:8080 -> 127.0.0.1:51820`).
+3. Crea el usuario sin privilegios `wstunnel` y activa `wstunnel-server.service` en loopback (`127.0.0.1:8080 -> 127.0.0.1:51820` para WireGuard y `127.0.0.1:22` para SSH portable).
 4. Emite certificado TLS vía Certbot `--webroot` para `WSTUNNEL_DOMAIN` y despliega `/etc/nginx/sites-available/wstunnel.conf`, que reenvía únicamente `location ^~ /<TOKEN_SECRETO_32_CHARS>/` hacia `127.0.0.1:8080` y devuelve `HTTP/2 404` en la raíz `/`.
 
 > [!NOTE]
 > **Si olvidas el token secreto en el futuro:** puedes consultarlo en tu servidor con `sudo grep restrict-http-upgrade-path-prefix /etc/systemd/system/wstunnel-server.service`.
 
-#### Uso desde el cliente (Windows / Linux / macOS) cuando una red bloquea UDP
-1. Descarga el binario cliente de `wstunnel` para tu sistema operativo desde las releases oficiales de `erebe/wstunnel`.
-2. Abre una terminal local y levanta el túnel WebSocket:
+#### Uso desde el cliente (Windows / Linux / macOS) cuando una red bloquea UDP o puerto 22
+1. Descarga el binario portable de `wstunnel` para tu sistema operativo desde las releases oficiales de `erebe/wstunnel` (no requiere instalación ni permisos de Administrador).
+2. **Para túnel WireGuard completo sobre `TCP 443`** (en equipos donde sí puedes usar WireGuard):
    ```bash
    wstunnel client \
      -L "udp://127.0.0.1:51820:127.0.0.1:51820?timeout_sec=0" \
      --http-upgrade-path-prefix <TOKEN_SECRETO_32_CHARS> \
      wss://vpn.tudominio.com:443
    ```
-3. En la app de WireGuard, activa un perfil secundario copia del normal con dos cambios:
-   * `Endpoint = 127.0.0.1:51820`
-   * `MTU = 1280`
-   * *(En Full Tunnel, añade una ruta estática para que la IP pública de tu VPS salga por el gateway físico local y no entre en bucle).*
+   Y activa en WireGuard un perfil secundario con `Endpoint = 127.0.0.1:51820` y `MTU = 1280` (en modo Split Tunnel evita bucles automáticamente; en Full Tunnel requiere ruta estática hacia la IP pública del VPS).
+3. **Para entrar por SSH directo SIN instalar WireGuard y SIN permisos de Administrador** (compatible con PowerShell, WSL y VS Code Remote-SSH):
+   ```bash
+   ssh -i ~/.ssh/tu_clave -o "ProxyCommand=wstunnel client --http-upgrade-path-prefix <TOKEN_SECRETO_32_CHARS> -L stdio://127.0.0.1:22 wss://vpn.tudominio.com:443" usuario@127.0.0.1
+   ```
+   > [!NOTE]
+   > **Falsos positivos de antivirus en Windows (`wstunnel.exe`):** Varios antivirus clasifican `wstunnel.exe` como `Riskware / NetTool / Proxytool` por ser una herramienta de túneles de uso dual. En Windows corporativos evita descargar `wstunnel.exe`: usa el binario Linux dentro de **WSL**, utiliza **Oracle Cloud Shell** en el navegador, o aplica la multiplexación **HTTPS + SSH en `443/tcp` con `nginx stream`** (`ssh -p 443` nativo sin descargas) documentada en [03-fallback-redes-estrictas.md](../03-modulos-opcionales/03-fallback-redes-estrictas.md).
+
+#### Alternativa recomendada en Windows corporativos (0 descargas, 0 alertas AV): `--nginx-stream`
+Para entrar por `ssh -p 443` directo con el `ssh` nativo de Windows/Linux/macOS conviviendo con HTTPS en `443/tcp`:
+
+```bash
+sudo ./scripts/modules/06-install-tcp443-fallback.sh --nginx-stream
+```
+
+Validación real completada desde Windows PowerShell en red con puerto `22/tcp` bloqueado:
+1. Sitios HTTPS intactos a través del multiplexor (`curl.exe -sI https://vpn.tudominio.com` -> `404`; `https://preview.tudominio.com` -> `502`/`504`).
+2. Conexión SSH directa exitosa sin permisos de Administrador ni descargas:
+   ```powershell
+   # Si Windows reporta "UNPROTECTED PRIVATE KEY FILE", corregir permisos sin ser Admin:
+   $k = "C:\ruta\a\tu_clave_privada"
+   icacls $k /inheritance:r
+   icacls $k /grant:r "$($env:USERNAME):(R)"
+
+   # Conexion directa por puerto 443
+   ssh -p 443 -i $k usuario@vpn.tudominio.com
+   ```
 
 #### Alternativa sin Nginx (`--ssh-443`)
 Si en otro servidor decides **no instalar Nginx** y solo quieres respaldo SSH en `443/tcp`:

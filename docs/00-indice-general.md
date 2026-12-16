@@ -33,7 +33,7 @@ Catálogo maestro de la documentación técnica del proyecto **VPN Privada Autoa
 | :--- | :--- |
 | [01-adguard-home-y-dns-interno.md](./03-modulos-opcionales/01-adguard-home-y-dns-interno.md) | Instalación nativa de AdGuard Home (binario Go) encadenado a Unbound (`10.8.0.1:53 -> 127.0.0.1:5335`), bloqueo global de anuncios/trackers y zonas DNS internas. |
 | [02-nginx-tunel-inverso.md](./03-modulos-opcionales/02-nginx-tunel-inverso.md) | Uso de Nginx + Certbot (`--webroot`) nativos como proxy inverso con TLS 1.3 hacia peers de WireGuard (alternativa autoalojada a ngrok). |
-| [03-fallback-redes-estrictas.md](./03-modulos-opcionales/03-fallback-redes-estrictas.md) | Contingencia cuando la red local bloquea UDP 51820 y puerto 22: encapsulación de WireGuard sobre WebSocket/TLS (`wstunnel` detrás de Nginx en TCP 443) y respaldo con SSH en puerto 443. |
+| [03-fallback-redes-estrictas.md](./03-modulos-opcionales/03-fallback-redes-estrictas.md) | Contingencia cuando la red local bloquea UDP 51820 y puerto 22: `wstunnel` detrás de Nginx en TCP 443 (WireGuard y SSH portable), respaldo `--ssh-443` y multiplexación HTTPS + SSH con `nginx stream`. |
 
 ### 04. Casos de Uso Operativos
 

@@ -50,7 +50,7 @@ sudo ./scripts/ops/healthcheck.sh
 | Agregar peer (QR efímero) | `sudo ./scripts/ops/peer-add.sh <nombre> --full` | Crea perfil (IP automática o dominio), muestra QR, aplica `wg syncconf` sin cortes y borra clave privada del cliente. |
 | Revocar peer en caliente | `sudo ./scripts/ops/peer-revoke.sh <nombre>` | Revoca peer en kernel y limpia `wg0.conf` sin desconectar otros clientes. |
 | Auditar seguridad | `sudo ./scripts/ops/healthcheck.sh` | Verifica permisos `0600`, `nftables`, puertos abiertos, DNSSEC, NAT y consumo de RAM. |
-| Módulos opcionales | `sudo ./scripts/modules/04-*.sh` / `05-*.sh` / `06-*.sh` | Activa AdGuard Home nativo, Nginx + Certbot (`webroot`) o fallback TCP 443 (`--wstunnel` / `--ssh-443`). |
+| Módulos opcionales | `sudo ./scripts/modules/04-*.sh` / `05-*.sh` / `06-*.sh` | Activa AdGuard Home nativo, Nginx + Certbot (`webroot`) o fallback TCP 443 (`--wstunnel`, `--nginx-stream` o `--ssh-443`). |
 
 ---
 

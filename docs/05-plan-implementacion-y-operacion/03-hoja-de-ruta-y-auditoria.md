@@ -67,7 +67,7 @@ flowchart LR
 | Navegación lenta al inicio de conexiones en VPS solo-IPv4 | `WG_IPV6_MODE=dual-stack` configurado sin IPv6 real en el VPS, o `do-ip6: yes` en Unbound sin ruta IPv6. | Cambiar a `WG_IPV6_MODE=block-leaks` con `do-ip6: no` en Unbound, o habilitar IPv6 real en la VCN de OCI. |
 | Fuga DNS o país real visible con VPN activa | Cliente usando DNS del router local o tráfico IPv6 saliendo fuera del túnel. | Confirmar `DNS = 10.8.0.1` y `AllowedIPs = 0.0.0.0/0, ::/0`; probar `dig +short example.com @10.8.0.1`. |
 | La conexión móvil o del homelab muere tras ~3 min de inactividad | El router CGNAT elimina el mapeo UDP por inactividad. | Confirmar `PersistentKeepalive = 25` en el bloque `[Peer]` del cliente. |
-| Conflicto en puerto `443/tcp` al activar `06-install-tcp443-fallback.sh` | Nginx y `sshd` intentando escuchar simultáneamente en `443/tcp`. | Usar `wstunnel` detrás de Nginx en `443/tcp`, o usar `--ssh-443` únicamente si Nginx no está instalado. |
+| Conflicto en puerto `443/tcp` al activar `06-install-tcp443-fallback.sh` | Nginx y `sshd` intentando escuchar simultáneamente en `443/tcp`. | Usar `wstunnel` detrás de Nginx en `443/tcp`, multiplexar HTTPS + SSH con `nginx stream` (`ssl_preread`), o usar `--ssh-443` únicamente si Nginx no está instalado. |
 
 ---
 
