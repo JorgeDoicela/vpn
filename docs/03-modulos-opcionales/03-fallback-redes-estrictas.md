@@ -214,6 +214,32 @@ Con el comando `ssh -p 443 -D 1080 -N ...` activo en una terminal:
   * Al terminar: cerrar esa ventana de Chrome, presionar `Ctrl + C` en la terminal SSH y eliminar la carpeta temporal (`Remove-Item -Recurse -Force "$env:TEMP\chrome-vpn-socks"`).
 * **Firefox:** *Ajustes -> Configuración de red -> Configuración manual de proxy* -> **Servidor SOCKS v5:** `127.0.0.1`, **Puerto:** `1080` y marcar **Proxy DNS al usar SOCKS v5**.
 
+#### Saltar a otros servidores (OCI VCN o VPS externos) con `ProxyJump` sobre `443/tcp`
+
+Cuando el puerto `22/tcp` está bloqueado en tu red local y no tienes WireGuard instalado, puedes usar el Gateway como bastión (*jump host*) sobre `443/tcp` mediante `ProxyJump` en `~/.ssh/config` (compatible con PowerShell, Linux/macOS y VS Code Remote-SSH). Todas las llaves privadas permanecen únicamente en tu equipo local:
+
+```sshconfig
+Host vpn-gateway-443
+    HostName vpn.tudominio.com
+    Port 443
+    User <usuario>
+    IdentityFile ~/.ssh/tu_clave_gateway
+
+Host oci-prod-arm
+    HostName 10.0.0.10
+    User ubuntu
+    IdentityFile ~/.ssh/tu_clave_arm
+    ProxyJump vpn-gateway-443
+
+Host vps-externo
+    HostName 203.0.113.50
+    User root
+    IdentityFile ~/.ssh/tu_clave_vps
+    ProxyJump vpn-gateway-443
+```
+
+Conexión directa: `ssh oci-prod-arm` o `ssh vps-externo`.
+
 > [!NOTE]
 > **Permisos de llave privada en Windows (`UNPROTECTED PRIVATE KEY FILE`):** Si OpenSSH en Windows rechaza la llave por herencia de permisos de la carpeta (ej. Escritorio), corrígelos sin necesidad de permisos de Administrador en PowerShell:
 > ```powershell

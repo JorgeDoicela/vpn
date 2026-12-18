@@ -60,6 +60,9 @@ Host oci-prod-arm
     # Acceso directo cuando el túnel WireGuard está activo
 ```
 
+> [!NOTE]
+> **Acceso sin WireGuard desde redes que bloquean el puerto `22/tcp`:** Si activaste el multiplexor `--nginx-stream` en Micro #1 (ver [03-fallback-redes-estrictas.md](../03-modulos-opcionales/03-fallback-redes-estrictas.md)), puedes añadir `Port 443` y `HostName vpn.tudominio.com` en `oci-vpn`, y `ProxyJump oci-vpn` en `oci-prod-arm` (o en cualquier VPS externo) para saltar por el puerto `443/tcp` manteniendo todas las llaves privadas únicamente en tu equipo local.
+
 ---
 
 ## 3. Acceso Privado a Bases de Datos (PostgreSQL, MySQL, Redis)
